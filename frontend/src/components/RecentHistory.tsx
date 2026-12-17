@@ -1,4 +1,5 @@
-import React from 'react';
+import { useEffect } from 'react';
+import { IconClose, IconHistory, IconTrash } from './Icons';
 
 export interface HistoryItem {
   id: string;
@@ -29,6 +30,15 @@ export default function RecentHistory({
   onDelete,
   onClear,
 }: Props) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const formatDate = (ts: number) => {
@@ -69,7 +79,7 @@ export default function RecentHistory({
               onClick={onClose}
               aria-label="Close history modal"
             >
-              ✕
+              <IconClose size={16} />
             </button>
           </div>
         </div>
@@ -77,10 +87,7 @@ export default function RecentHistory({
         <div className="history-body">
           {items.length === 0 ? (
             <div className="history-empty">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
+              <IconHistory size={38} />
               <p className="history-empty-title">No recent predictions yet</p>
               <p className="history-empty-desc">
                 Predictions for PDB structures or pasted sequences will automatically be saved here so you can revisit them anytime.
@@ -108,7 +115,7 @@ export default function RecentHistory({
                           <div className="history-card-title-group">
                             <span className="history-type-badge seq">SEQ</span>
                             <strong className="history-item-title">
-                              {item.sequence.slice(0, 12)}...
+                              {item.sequence.slice(0, 12)}&hellip;
                             </strong>
                           </div>
                         )}
@@ -134,20 +141,19 @@ export default function RecentHistory({
                           aria-label={`Delete prediction ${item.pdbId || 'sequence'}`}
                           title="Delete from history"
                         >
-                          🗑
+                          <IconTrash size={14} />
                         </button>
                       </div>
                     </div>
 
                     <div className="history-card-meta">
                       <span>{item.length} residues</span>
-                      <span>·</span>
+                      <span aria-hidden="true">&middot;</span>
                       <span>Mean score: {(item.meanConfidence * 100).toFixed(0)}%</span>
-                      <span>·</span>
+                      <span aria-hidden="true">&middot;</span>
                       <span>H:{hPct}% E:{ePct}% C:{cPct}%</span>
                     </div>
 
-                    {/* Mini Secondary Structure Distribution Bar */}
                     <div className="history-mini-bar" title={`Helix: ${hPct}%, Strand: ${ePct}%, Coil: ${cPct}%`}>
                       <div className="mini-seg helix" style={{ width: `${hPct}%` }} />
                       <div className="mini-seg strand" style={{ width: `${ePct}%` }} />

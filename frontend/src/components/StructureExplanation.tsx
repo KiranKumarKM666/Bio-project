@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import type { PredictResponse, SS } from '../types';
 import { SS_NAME } from '../types';
+import { IconAlert } from './Icons';
+import type { FocusSegment } from './StructureViewer';
 
 interface Props {
   sequence: string;
   result: PredictResponse;
   pdbId?: string | null;
   chainId?: string | null;
-  onSelectRange?: (startIdx: number, endIdx: number) => void;
+  onSelectRange?: (startIdx: number, endIdx: number, segment?: FocusSegment) => void;
 }
 
 interface Segment {
@@ -225,7 +227,7 @@ export default function StructureExplanation({
 
             {analysis.lowConf > 0 && (
               <div className="alert-box alert-warning">
-                <span className="alert-icon">⚠️</span>
+                <span className="alert-icon"><IconAlert size={17} /></span>
                 <div>
                   <strong>Lower assigned-state scores ({analysis.lowConf} residues below 50%):</strong>
                   <p>
@@ -259,8 +261,15 @@ export default function StructureExplanation({
                         key={i}
                         type="button"
                         className="motif-chip chip-helix"
-                        onClick={() => onSelectRange?.(seg.start, seg.end)}
-                        title={`Select residues ${seg.start + 1} to ${seg.end + 1}`}
+                        onClick={() =>
+                          onSelectRange?.(seg.start, seg.end, {
+                            type: 'H',
+                            start: seg.start,
+                            end: seg.end,
+                            label: `α${i + 1}`,
+                          })
+                        }
+                        title={`Isolate α${i + 1} (residues ${seg.start + 1} to ${seg.end + 1}) in 3D and track`}
                       >
                         <span className="chip-badge">α{i + 1}</span>
                         <span className="chip-range">Res {seg.start + 1}–{seg.end + 1}</span>
@@ -285,8 +294,15 @@ export default function StructureExplanation({
                         key={i}
                         type="button"
                         className="motif-chip chip-strand"
-                        onClick={() => onSelectRange?.(seg.start, seg.end)}
-                        title={`Select residues ${seg.start + 1} to ${seg.end + 1}`}
+                        onClick={() =>
+                          onSelectRange?.(seg.start, seg.end, {
+                            type: 'E',
+                            start: seg.start,
+                            end: seg.end,
+                            label: `β${i + 1}`,
+                          })
+                        }
+                        title={`Isolate β${i + 1} (residues ${seg.start + 1} to ${seg.end + 1}) in 3D and track`}
                       >
                         <span className="chip-badge">β{i + 1}</span>
                         <span className="chip-range">Res {seg.start + 1}–{seg.end + 1}</span>
@@ -370,15 +386,15 @@ export default function StructureExplanation({
                 <div className="edu-badge helix-badge">H: Alpha-Helix</div>
                 <h4 className="edu-title">The Fundamental Right-Handed Helical Motif</h4>
                 <p className="edu-text">
-                  The $\alpha$-helix is the most abundant regular secondary structure. It completes one full turn every 3.6 residues with a rise of 1.5 Å per amino acid. The structure is reinforced by a repetitive network of intramolecular hydrogen bonds between the carbonyl oxygen of residue $i$ and the amide hydrogen of residue $i+4$. Helices frequently span lipid bilayers or form amphipathic bundles.
+                  The &alpha;-helix is the most abundant regular secondary structure. It completes one full turn every 3.6 residues with a rise of 1.5 &Aring; per amino acid. The structure is reinforced by a repetitive network of intramolecular hydrogen bonds between the carbonyl oxygen of residue <em>i</em> and the amide hydrogen of residue <em>i</em>+4. Helices frequently span lipid bilayers or form amphipathic bundles.
                 </p>
               </div>
 
               <div className="edu-card">
-                <div className="edu-badge strand-badge">E: Beta-Strand & Sheet</div>
+                <div className="edu-badge strand-badge">E: Beta-Strand &amp; Sheet</div>
                 <h4 className="edu-title">Extended Pleated Beta-Sheets</h4>
                 <p className="edu-text">
-                  Beta-strands adopt an almost fully extended zigzag polypeptide conformation (3.5 Å per residue). Individual strands align laterally to form parallel or antiparallel $\beta$-sheets via inter-strand hydrogen bonding. Amino acid sidechains alternate directions above and below the sheet plane, enabling one face to be hydrophobic and the other polar.
+                  Beta-strands adopt an almost fully extended zigzag polypeptide conformation (3.5 &Aring; per residue). Individual strands align laterally to form parallel or antiparallel &beta;-sheets via inter-strand hydrogen bonding. Amino acid sidechains alternate directions above and below the sheet plane, enabling one face to be hydrophobic and the other polar.
                 </p>
               </div>
 

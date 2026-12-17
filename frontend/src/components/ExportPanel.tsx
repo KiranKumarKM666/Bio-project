@@ -1,8 +1,17 @@
 import { useState } from 'react';
-import { jsPDF } from 'jspdf';
 import { fetchStructureFile } from '../api';
 import type { LigandSummary, PredictResponse, StructureContext } from '../types';
 import { SS_NAME } from '../types';
+import {
+  IconCheck,
+  IconCode,
+  IconCopy,
+  IconCube,
+  IconDna,
+  IconDownload,
+  IconFileText,
+  IconPrint,
+} from './Icons';
 
 interface Props {
   sequence: string;
@@ -133,6 +142,7 @@ export default function ExportPanel({
   const downloadPdfReport = async () => {
     setIsGeneratingPdf(true);
     try {
+      const { jsPDF } = await import('jspdf');
       const doc = new jsPDF({
         orientation: 'portrait',
         unit: 'pt',
@@ -439,7 +449,7 @@ export default function ExportPanel({
       doc.save(`${pdbId ? `${pdbId}_${chainId ?? 'A'}` : 'protein'}_structure_report.pdf`);
     } catch (e) {
       console.error('PDF generation error:', e);
-      alert('Failed to generate PDF. You can also use Browser Print to save as PDF.');
+      setDownloadError('Failed to generate PDF report. You can also use Print / Browser PDF to save.');
     } finally {
       setIsGeneratingPdf(false);
     }
@@ -465,8 +475,8 @@ export default function ExportPanel({
           disabled={isGeneratingPdf}
           title="Generate and download a comprehensive multi-page PDF analysis report"
         >
-          <span className="btn-icon">📄</span>
-          {isGeneratingPdf ? 'Generating PDF...' : 'Download PDF Report'}
+          <span className="btn-icon"><IconFileText size={15} /></span>
+          {isGeneratingPdf ? 'Generating PDF…' : 'Download PDF Report'}
         </button>
 
         {/* Coordinate files */}
@@ -478,7 +488,7 @@ export default function ExportPanel({
             disabled={downloadingFormat !== null}
             title="Download the PDB coordinate file (.pdb)"
           >
-            <span className="btn-icon">📦</span>
+            <span className="btn-icon"><IconCube size={15} /></span>
             {downloadingFormat === 'pdb' ? 'Preparing PDB…' : 'Download Structure (.pdb)'}
           </button>
         )}
@@ -490,7 +500,7 @@ export default function ExportPanel({
             disabled={downloadingFormat !== null}
             title="Download the modern macromolecular Crystallographic Information File (.cif)"
           >
-            <span className="btn-icon">🧬</span>
+            <span className="btn-icon"><IconDna size={15} /></span>
             {downloadingFormat === 'cif' ? 'Preparing mmCIF…' : 'Download Structure (.mmCIF)'}
           </button>
         )}
@@ -502,7 +512,7 @@ export default function ExportPanel({
           onClick={downloadCsv}
           title="Download tabular per-residue predictions and probabilities (.csv)"
         >
-          <span className="btn-icon">📊</span>
+          <span className="btn-icon"><IconDownload size={15} /></span>
           Download CSV
         </button>
 
@@ -513,7 +523,7 @@ export default function ExportPanel({
           onClick={downloadFastaFile}
           title="Download standard bioinformatics FASTA file (.fasta)"
         >
-          <span className="btn-icon">🧬</span>
+          <span className="btn-icon"><IconDna size={15} /></span>
           Download FASTA (.fa)
         </button>
 
@@ -524,7 +534,7 @@ export default function ExportPanel({
           onClick={downloadJson}
           title="Download full programmatic JSON payload (.json)"
         >
-          <span className="btn-icon">💻</span>
+          <span className="btn-icon"><IconCode size={15} /></span>
           Download JSON
         </button>
 
@@ -535,7 +545,7 @@ export default function ExportPanel({
           onClick={() => window.print()}
           title="Print page or save directly as PDF using browser print dialog"
         >
-          <span className="btn-icon">🖨️</span>
+          <span className="btn-icon"><IconPrint size={15} /></span>
           Print / Browser PDF
         </button>
 
@@ -546,7 +556,8 @@ export default function ExportPanel({
           onClick={copySsString}
           aria-label="Copy secondary structure string to clipboard"
         >
-          {copiedType === 'ss' ? '✓ Copied String!' : 'Copy SS String (HEC)'}
+          <span className="btn-icon">{copiedType === 'ss' ? <IconCheck size={14} /> : <IconCopy size={14} />}</span>
+          {copiedType === 'ss' ? 'Copied String' : 'Copy SS String (HEC)'}
         </button>
 
         {/* Copy FASTA */}
@@ -556,7 +567,8 @@ export default function ExportPanel({
           onClick={copyFasta}
           aria-label="Copy sequence and prediction in FASTA format"
         >
-          {copiedType === 'fasta' ? '✓ Copied FASTA!' : 'Copy FASTA'}
+          <span className="btn-icon">{copiedType === 'fasta' ? <IconCheck size={14} /> : <IconCopy size={14} />}</span>
+          {copiedType === 'fasta' ? 'Copied FASTA' : 'Copy FASTA'}
         </button>
       </div>
 

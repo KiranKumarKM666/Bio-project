@@ -3,9 +3,11 @@ import { SS_COLOR, SS_NAME, type PredictResponse, type SS, type AgreementStats }
 interface Props {
   data: PredictResponse;
   agreement?: AgreementStats | null;
+  selected?: number | null;
+  onSelectResidue?: (index: number | null) => void;
 }
 
-export default function ConfidenceChart({ data, agreement }: Props) {
+export default function ConfidenceChart({ data, agreement, selected = null, onSelectResidue }: Props) {
   const n = data.residues.length;
   if (n === 0) return null;
 
@@ -14,7 +16,12 @@ export default function ConfidenceChart({ data, agreement }: Props) {
   return (
     <div className="confidence-chart-section">
       <div className="chart-header">
-        <h3 className="subheading">Per-Residue Assigned-State Scores</h3>
+        <div>
+          <h3 className="subheading">Per-Residue Assigned-State Scores</h3>
+          {onSelectResidue && (
+            <p className="chart-subhint">Click any residue bar to inspect that position in the 3D viewer and track.</p>
+          )}
+        </div>
         {agreement && (
           <div className="agreement-badge" title="Percentage of residues where predicted secondary structure matches the PDB crystallographic record">
             <span className="agreement-label">Experimental Agreement (Q₃):</span>
@@ -34,6 +41,7 @@ export default function ConfidenceChart({ data, agreement }: Props) {
         >
           {data.residues.map((r) => {
             const h = Math.max(2, r.confidence * 100);
+            const isSel = selected === r.index;
             return (
               <rect
                 key={r.index}
@@ -42,19 +50,35 @@ export default function ConfidenceChart({ data, agreement }: Props) {
                 y={100 - h}
                 height={h}
                 fill={SS_COLOR[r.label]}
+                fillOpacity={selected !== null && !isSel ? 0.48 : 1}
+                style={onSelectResidue ? { cursor: 'pointer' } : undefined}
+                onClick={() => onSelectResidue?.(isSel ? null : r.index)}
               >
                 <title>{`${r.aa}${r.index + 1}: ${SS_NAME[r.label]} assigned-state score ${(r.confidence * 100).toFixed(0)}%`}</title>
               </rect>
             );
           })}
+          {selected !== null && selected >= 0 && selected < n && (
+            <rect
+              x={selected}
+              y={0}
+              width={1}
+              height={100}
+              fill="none"
+              stroke="#0f766e"
+              strokeWidth={1.6}
+              vectorEffect="non-scaling-stroke"
+              pointerEvents="none"
+            />
+          )}
           {/* 33.3% coin-toss threshold */}
           <line
             x1={0}
             x2={n}
             y1={66.7}
             y2={66.7}
-            stroke="#16232E"
-            strokeWidth={0.8}
+            stroke="#0f172a"
+            strokeWidth={0.9}
             strokeDasharray="3 3"
             vectorEffect="non-scaling-stroke"
           />

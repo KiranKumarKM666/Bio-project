@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { SS_COLOR, SS_NAME, type Residue, type SS } from '../types';
 
 interface Props {
@@ -10,6 +10,26 @@ interface Props {
 
 export default function Track({ residues, selected, onSelect, expSS }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
+
+  const jumpToNext = (predicate: (r: Residue) => boolean) => {
+    if (residues.length === 0) return;
+    const start = selected !== null ? selected + 1 : 0;
+    for (let offset = 0; offset < residues.length; offset += 1) {
+      const idx = (start + offset) % residues.length;
+      if (predicate(residues[idx])) {
+        onSelect(idx);
+        const targetBtn = containerRef.current?.querySelector<HTMLButtonElement>(`button[data-index="${idx}"]`);
+        targetBtn?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        targetBtn?.focus();
+        return;
+      }
+    }
+  };
+
+  const lowCount = useMemo(
+    () => residues.filter((r) => r.confidence < 0.5).length,
+    [residues],
+  );
 
   // Group residues into 10-residue blocks for clean visual chunking
   const blocks: Residue[][] = [];
@@ -56,8 +76,36 @@ export default function Track({ residues, selected, onSelect, expSS }: Props) {
         <span className="track-legend-item">
           <span className="swatch coil-swatch" aria-hidden="true">C</span> Coil (C)
         </span>
+        <div className="track-jumps" role="group" aria-label="Jump to sequence features">
+          <button
+            type="button"
+            className="track-jump-btn"
+            onClick={() => jumpToNext((r) => r.label === 'H')}
+            title="Jump to next Alpha-Helix residue"
+          >
+            Next Helix
+          </button>
+          <button
+            type="button"
+            className="track-jump-btn"
+            onClick={() => jumpToNext((r) => r.label === 'E')}
+            title="Jump to next Beta-Strand residue"
+          >
+            Next Strand
+          </button>
+          {lowCount > 0 && (
+            <button
+              type="button"
+              className="track-jump-btn is-low"
+              onClick={() => jumpToNext((r) => r.confidence < 0.5)}
+              title={`Jump to next ambiguous residue (<50% score, ${lowCount} total)`}
+            >
+              Low Score ({lowCount})
+            </button>
+          )}
+        </div>
         <span className="track-hint">
-          (Use <strong>Arrow Keys</strong> to navigate residues, <strong>Enter/Space</strong> to locate in 3D)
+          Use Arrow Keys to step · Enter/Space to isolate in 3D
         </span>
       </div>
 

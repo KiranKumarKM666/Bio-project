@@ -1,4 +1,5 @@
 import type { StructureContext } from '../types';
+import { IconAlert, IconAtom, IconDna, IconLink, IconSliders, IconTag } from './Icons';
 
 interface Props {
   context: StructureContext | null;
@@ -44,22 +45,26 @@ export default function ProteinKnowledge({ context, loading, error, onOpenStruct
       <div className="pk-badges">
         {context.organism && (
           <span className="pk-badge pk-badge-org" title="Source organism">
-            🧬 {context.organism}
+            <IconDna size={13} />
+            <span>{context.organism}</span>
           </span>
         )}
         {context.method && (
           <span className="pk-badge pk-badge-method" title="Experimental method">
-            🔬 {context.method}
+            <IconAtom size={13} />
+            <span>{context.method}</span>
           </span>
         )}
         {context.resolution_angstrom != null && (
-          <span className="pk-badge pk-badge-res" title="Resolution">
-            📏 {context.resolution_angstrom.toFixed(2)} Å
+          <span className="pk-badge pk-badge-res" title="Experimental resolution">
+            <IconSliders size={13} />
+            <span>{context.resolution_angstrom.toFixed(2)} Å</span>
           </span>
         )}
         {context.classification && (
           <span className="pk-badge pk-badge-class" title="RCSB classification">
-            🏷️ {context.classification}
+            <IconTag size={13} />
+            <span>{context.classification}</span>
           </span>
         )}
         {context.uniprot_id && (
@@ -68,9 +73,10 @@ export default function ProteinKnowledge({ context, loading, error, onOpenStruct
             href={context.sources.uniprot ?? `https://www.uniprot.org/uniprotkb/${context.uniprot_id}`}
             target="_blank"
             rel="noopener noreferrer"
-            title="Open in UniProt"
+            title="Open UniProt entry in new tab"
           >
-            🔗 UniProt: {context.uniprot_id}
+            <IconLink size={13} />
+            <span>UniProt: {context.uniprot_id}</span>
           </a>
         )}
       </div>
@@ -123,11 +129,11 @@ export default function ProteinKnowledge({ context, loading, error, onOpenStruct
       {/* Source Links */}
       <div className="pk-sources">
         <a href={context.sources.rcsb} target="_blank" rel="noopener noreferrer" className="pk-source-link">
-          View on RCSB PDB →
+          View on RCSB PDB &rarr;
         </a>
         {context.sources.uniprot && (
           <a href={context.sources.uniprot} target="_blank" rel="noopener noreferrer" className="pk-source-link">
-            View on UniProt →
+            View on UniProt &rarr;
           </a>
         )}
       </div>
@@ -136,7 +142,10 @@ export default function ProteinKnowledge({ context, loading, error, onOpenStruct
       {context.warnings.length > 0 && (
         <div className="pk-warnings">
           {context.warnings.map((w, i) => (
-            <p key={i} className="pk-warning-text">⚠ {w}</p>
+            <p key={i} className="pk-warning-text">
+              <IconAlert size={14} />
+              <span>{w}</span>
+            </p>
           ))}
         </div>
       )}

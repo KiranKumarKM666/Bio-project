@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { fetchStructureContext, predict } from './api';
 import { fetchPdb, parsePdbData, isValidPdbId, calculateAgreement } from './pdb';
 import type { PredictResponse, PdbData, ChainInfo, AgreementStats, SS, StructureContext } from './types';
-import StructureViewer, { type ColorMode } from './components/StructureViewer';
+import StructureViewer, { type ColorMode, type FocusSegment } from './components/StructureViewer';
 import Track from './components/Track';
 import ConfidenceChart from './components/ConfidenceChart';
 import Formula from './components/Formula';
@@ -12,6 +12,8 @@ import RecentHistory, { type HistoryItem } from './components/RecentHistory';
 import StructureExplanation from './components/StructureExplanation';
 import StructureVisualGuide from './components/StructureVisualGuide';
 import ProteinKnowledge from './components/ProteinKnowledge';
+import { IconAlert, IconHistory, IconInfo, IconTrash } from './components/Icons';
+import { SS_COLOR, SS_NAME } from './types';
 
 const SAMPLES = [
   { id: '1UBQ', name: 'Ubiquitin', desc: 'Mixed α/β benchmark' },
@@ -81,6 +83,7 @@ export default function App() {
   
   const [colorMode, setColorMode] = useState<ColorMode>('predicted');
   const [selectedResidueIndex, setSelectedResidueIndex] = useState<number | null>(null);
+  const [focusSegment, setFocusSegment] = useState<FocusSegment | null>(null);
   
   const [isBusy, setIsBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -271,6 +274,7 @@ export default function App() {
     }
 
     setPdbIdInput(cleanId);
+    setFocusSegment(null);
     contextAbortController.current?.abort();
     setStructureContext(null);
     setContextError(null);
@@ -327,6 +331,7 @@ export default function App() {
     const chainInfo = pdbData.chains[newChainId];
     setSelectedChainId(newChainId);
     setSelectedResidueIndex(null);
+    setFocusSegment(null);
     setStructureContext(null);
     setContextError(null);
 
@@ -360,6 +365,7 @@ export default function App() {
     saveDraft(clean);
 
     contextAbortController.current?.abort();
+    setFocusSegment(null);
     setStructureContext(null);
     setContextError(null);
     setIsContextLoading(false);
@@ -385,6 +391,7 @@ export default function App() {
       loadPdbEntry(item.pdbId, item.chain, 'predicted', null);
     } else {
       contextAbortController.current?.abort();
+      setFocusSegment(null);
       setStructureContext(null);
       setContextError(null);
       setIsContextLoading(false);
@@ -458,6 +465,7 @@ export default function App() {
     setSequenceInput('');
     setPdbIdInput('');
     setSelectedResidueIndex(null);
+    setFocusSegment(null);
     setErrorMessage(null);
     setStructureContext(null);
     setIsContextLoading(false);
@@ -520,7 +528,8 @@ export default function App() {
               onClick={() => setIsHistoryOpen(true)}
               title="Open saved recent predictions history"
             >
-              🕒 History {historyItems.length > 0 ? `(${historyItems.length})` : ''}
+              <IconHistory size={14} />
+              <span>History {historyItems.length > 0 ? `(${historyItems.length})` : ''}</span>
             </button>
             <button
               type="button"
@@ -529,7 +538,8 @@ export default function App() {
               title="Clear recent history, drafts, session caches, and URL parameters"
               aria-label="Clear all saved data and reset"
             >
-              Clear Saved Data
+              <IconTrash size={14} />
+              <span>Clear Saved Data</span>
             </button>
           </div>
         </div>
@@ -551,7 +561,7 @@ export default function App() {
 
         {statusMessage && (
           <div className="alert alert--info" role="status" aria-live="polite">
-            {isBusy && <span className="spinner" aria-hidden="true" />}
+            {isBusy ? <span className="spinner" aria-hidden="true" /> : <IconInfo size={16} />}
             <span>{statusMessage}</span>
             {isBusy && <button type="button" className="load-cancel" onClick={handleCancelTask}>Cancel</button>}
           </div>
@@ -559,7 +569,8 @@ export default function App() {
 
         {errorMessage && (
           <div className="alert alert--error" role="alert">
-            <strong>Error:</strong> {errorMessage}
+            <IconAlert size={16} />
+            <div><strong>Error:</strong> {errorMessage}</div>
           </div>
         )}
 
@@ -625,7 +636,51 @@ export default function App() {
               selected={selectedResidueIndex}
               onSelectResidue={handleSelectResidue}
               pdbId={pdbData?.id}
+              ligands={pdbData?.ligands ?? []}
+              focusSegment={focusSegment}
+              onFocusSegment={setFocusSegment}
+              onTrySample={(id) => loadPdbEntry(id)}
             />
+
+            {result && selectedResidueIndex !== null && result.residues[selectedResidueIndex] && (() => {
+              const selRes = result.residues[selectedResidueIndex];
+              const expState = activeChain?.expSS?.[selectedResidueIndex] ?? null;
+              return (
+                <div className="residue-readout" role="region" aria-label="Selected residue inspection">
+                  <span className="readout-position">
+                    POS {selRes.index + 1}
+                    {activeChain?.resNums?.[selectedResidueIndex] !== undefined
+                      ? ` · PDB #${activeChain.resNums[selectedResidueIndex]}`
+                      : ''}
+                  </span>
+                  <strong className="readout-amino">{selRes.aa}</strong>
+                  <span className="readout-state">
+                    <span
+                      className={`readout-state-dot state-${selRes.label.toLowerCase()}`}
+                      style={{ backgroundColor: SS_COLOR[selRes.label] }}
+                      aria-hidden="true"
+                    />
+                    <strong>Pred:</strong> {SS_NAME[selRes.label]} ({selRes.label})
+                  </span>
+                  {expState && (
+                    <span className="readout-state">
+                      <span
+                        className="readout-state-dot"
+                        style={{ backgroundColor: SS_COLOR[expState] }}
+                        aria-hidden="true"
+                      />
+                      <strong>Exp:</strong> {SS_NAME[expState]} ({expState})
+                    </span>
+                  )}
+                  <span className="readout-probabilities">
+                    H:{(selRes.probs.H * 100).toFixed(0)}% · E:{(selRes.probs.E * 100).toFixed(0)}% · C:{(selRes.probs.C * 100).toFixed(0)}%
+                  </span>
+                  <span className="readout-confidence">
+                    Score {(selRes.confidence * 100).toFixed(0)}%
+                  </span>
+                </div>
+              );
+            })()}
 
             {pdbData && (
               <p className="caption-hint">
@@ -777,6 +832,8 @@ export default function App() {
             <ConfidenceChart
               data={result}
               agreement={agreementStats}
+              selected={selectedResidueIndex}
+              onSelectResidue={handleSelectResidue}
             />
 
             <hr className="divider" />
@@ -786,7 +843,10 @@ export default function App() {
               result={result}
               pdbId={pdbData?.id}
               chainId={selectedChainId}
-              onSelectRange={(start) => handleSelectResidue(start)}
+              onSelectRange={(start, _end, seg) => {
+                handleSelectResidue(start);
+                if (seg) setFocusSegment(seg);
+              }}
             />
 
             <hr className="divider" />
